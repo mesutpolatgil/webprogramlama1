@@ -3553,3 +3553,94 @@ element.animate() yönteminin bir Promise döndürmediğini, bunun yerine finish
 Genel bakış: Eşzamansız JavaScript
 
 
+
+
+---
+
+## Gorseller
+
+> Bu gorseller MDN Web Docs orijinal dokumantasyonundan alinmistir. Kaynak: [mdn/content](https://github.com/mdn/content) — CC BY-SA lisansi.
+
+---
+
+### Gelismis JavaScript Nesneleri
+
+**myObject Prototip Zinciri**
+
+![myobject-prototype-chain](../gorseller/myobject-prototype-chain.svg)
+
+*myObject icin prototip zinciri: myObject → Object.prototype → null*
+
+---
+
+**myDate Prototip Zinciri**
+
+![mydate-prototype-chain](../gorseller/mydate-prototype-chain.svg)
+
+*myDate icin prototip zinciri: myDate → Date.prototype → Object.prototype → null*
+
+---
+
+**Ziplayan Toplar Uygulamasi**
+
+![bouncing-balls](../gorseller/bouncing-balls.png)
+
+*Canvas uzerinde renkli ziplayan toplar uygulamasi*
+
+---
+
+**Ziplayan Toplar — Kotu Daire Ozelligi**
+
+![bouncing-evil-circle](../gorseller/bouncing-evil-circle.png)
+
+*Ziplayan toplar uygulamasina eklenen "kotu daire" ozelligi*
+
+---
+
+### Istemci Tarafi Web API'leri
+
+**Canvas Varsayilan Grid**
+
+![canvas_default_grid](../gorseller/canvas_default_grid.png)
+
+*Canvas API koordinat sistemi ve varsayilan grid yapisi*
+
+---
+
+**Trigonometri — Canvas**
+
+![trigonometry](../gorseller/trigonometry.png)
+
+*Canvas API ile trigonometrik hesaplamalar ve cizim*
+
+---
+
+**Web Storage Demo**
+
+![web-storage-demo](../gorseller/web-storage-demo.png)
+
+*localStorage ve sessionStorage ile Web Storage API kullanim ornegi*
+
+---
+
+**IndexedDB Demo**
+
+![idb-demo](../gorseller/idb-demo.png)
+
+*IndexedDB ile istemci tarafi veritabani kullanim ornegi*
+
+---
+
+**Cevrimdisi Depolama**
+
+![ff-offline](../gorseller/ff-offline.png)
+
+*Service Worker ve Cache API ile cevrimdisi icerik depolama*
+
+---
+
+**YouTube API Ornegi**
+
+![youtube-example](../gorseller/youtube-example.png)
+
+*Ucuncu taraf API kullanimi: YouTube Data API entegrasyonu*
