@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0e1e" />
+  <title>Sistem Mimarları | Tarayıcıda 3D Render</title>
+  <meta name="description" content="Materials, textures, lights, cameras ve responsive 3D render süreçlerini keşfedin." />
+  <style>
+    :root {
+      --bg:#090d1b; --panel:#111a31; --panel2:#172341; --line:#263658;
+      --text:#f3f6ff; --muted:#aab8d4; --cyan:#43dce8; --purple:#a77aff;
+      --pink:#ff70b8; --green:#7ce7b5; --gold:#ffcf72;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0; color:var(--text); background:
+        radial-gradient(circle at 80% 0%, rgba(106,80,190,.18), transparent 32rem),
+        radial-gradient(circle at 0% 35%, rgba(40,190,210,.10), transparent 28rem), var(--bg);
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+      line-height:1.6;
+    }
+    a { color:inherit; text-decoration:none; }
+    .wrap { width:min(1160px, calc(100% - 40px)); margin:auto; }
+    header {
+      position:sticky; top:0; z-index:20; backdrop-filter:blur(16px);
+      background:rgba(9,13,27,.82); border-bottom:1px solid rgba(100,130,180,.16);
+    }
+    .nav { min-height:70px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    .brand { font-weight:850; letter-spacing:.04em; display:flex; align-items:center; gap:10px; }
+    .brand-mark { width:30px; height:30px; border-radius:10px; background:linear-gradient(135deg,var(--cyan),var(--purple)); box-shadow:0 0 24px #43dce855; }
+    nav { display:flex; gap:24px; color:var(--muted); font-size:.92rem; }
+    nav a:hover { color:var(--cyan); }
+    .hero { padding:82px 0 54px; display:grid; grid-template-columns:1.05fr .95fr; align-items:center; gap:48px; }
+    .eyebrow { color:var(--cyan); font-weight:800; font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { font-size:clamp(2.7rem,6vw,5.2rem); line-height:1.02; margin:18px 0; letter-spacing:-.055em; }
+    .gradient { background:linear-gradient(90deg,var(--cyan),#b69aff 65%,var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .lead { color:var(--muted); font-size:1.12rem; max-width:610px; }
+    .hero-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:28px; }
+    .btn { border:1px solid var(--line); padding:11px 17px; border-radius:12px; font-weight:750; display:inline-flex; align-items:center; gap:8px; cursor:pointer; background:var(--panel); color:var(--text); }
+    .btn.primary { border:0; color:#07121e; background:linear-gradient(100deg,var(--cyan),#9d8aff); }
+    .btn:hover { transform:translateY(-2px); }
+    .hero-art { min-height:330px; border:1px solid var(--line); border-radius:26px; background:linear-gradient(145deg,#172443,#0d1428); position:relative; overflow:hidden; display:grid; place-items:center; }
+    .orb { width:190px; height:190px; border-radius:50%; background:radial-gradient(circle at 30% 25%,#eaffff 0,#5ee5ed 12%,#7865d8 52%,#1a234a 78%); box-shadow:inset -22px -24px 40px #080d25, 0 0 80px #54dce755; animation:float 6s ease-in-out infinite; }
+    .ring { position:absolute; width:300px; height:110px; border:2px solid #a78bfa99; border-radius:50%; transform:rotate(-24deg); }
+    .ring.two { width:360px; height:140px; transform:rotate(55deg); border-color:#43dce877; }
+    .art-label { position:absolute; bottom:18px; left:20px; color:var(--muted); font-size:.82rem; }
+    @keyframes float { 50% { transform:translateY(-13px) rotate(5deg); } }
+    section { padding:54px 0; }
+    .section-head { max-width:720px; margin-bottom:26px; }
+    h2 { font-size:clamp(1.8rem,4vw,2.7rem); line-height:1.1; margin:10px 0 12px; letter-spacing:-.035em; }
+    .section-head p, .muted { color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .card { border:1px solid var(--line); background:linear-gradient(145deg,rgba(22,33,60,.92),rgba(14,21,40,.92)); padding:22px; border-radius:18px; }
+    .card .num { color:var(--cyan); font-size:.78rem; font-weight:850; letter-spacing:.12em; }
+    .card h3 { margin:8px 0; font-size:1.2rem; }
+    .card p { color:var(--muted); margin:0; }
+    .demo-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr); gap:18px; align-items:stretch; }
+    .stage { min-height:440px; background:#080d1a; border:1px solid var(--line); border-radius:20px; overflow:hidden; position:relative; }
+    #scene { width:100%; height:440px; display:block; }
+    .stage-tip { position:absolute; bottom:12px; left:14px; background:#090e1dcc; border:1px solid #334365; border-radius:9px; padding:6px 10px; font-size:.78rem; color:var(--muted); pointer-events:none; }
+    .controls { border:1px solid var(--line); border-radius:20px; padding:20px; background:var(--panel); }
+    .control-group { margin:0 0 20px; }
+    .control-group label { display:flex; justify-content:space-between; gap:12px; font-size:.9rem; font-weight:700; margin-bottom:8px; }
+    select, input[type=range] { width:100%; }
+    select { background:#0b1327; color:var(--text); border:1px solid var(--line); border-radius:9px; padding:10px; }
+    input[type=range] { accent-color:var(--cyan); }
+    .hint { font-size:.8rem; color:var(--muted); margin-top:5px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .code { background:#070b16; color:#c4e7ff; border:1px solid #263858; border-radius:14px; padding:18px; overflow:auto; font: .84rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre; }
+    .tag { display:inline-block; color:var(--cyan); background:#43dce814; border:1px solid #43dce844; padding:4px 9px; border-radius:99px; font-size:.76rem; font-weight:800; }
+    .steps { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+    .step { padding:16px 12px; background:var(--panel); border:1px solid var(--line); border-radius:14px; text-align:center; }
+    .step b { display:block; color:var(--purple); margin-bottom:5px; }
+    .step span { color:var(--muted); font-size:.82rem; }
+    .faq details { background:var(--panel); border:1px solid var(--line); padding:16px 18px; border-radius:13px; margin:10px 0; }
+    .faq summary { font-weight:750; cursor:pointer; }
+    .faq p { color:var(--muted); margin-bottom:0; }
+    footer { border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:.88rem; }
+    .footer-row { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    @media (max-width:850px) {
+      nav { gap:12px; font-size:.82rem; }
+      .hero { grid-template-columns:1fr; padding-top:58px; }
+      .hero-art { min-height:270px; }
+      .demo-layout { grid-template-columns:1fr; }
+      .grid { grid-template-columns:1fr 1fr; }
+      .steps { grid-template-columns:repeat(3,1fr); }
+    }
+    @media (max-width:560px) {
+      .wrap { width:min(100% - 26px,1160px); }
+      .nav { min-height:62px; }
+      nav { display:none; }
+      section { padding:40px 0; }
+      .grid, .two-col { grid-template-columns:1fr; }
+      #scene { height:340px; }
+      .stage { min-height:340px; }
+      .steps { grid-template-columns:repeat(2,1fr); }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="brand-mark"></span> SİSTEM MİMARLARI</a>
+    <nav aria-label="Ana menü">
+      <a href="#konular">Konular</a><a href="#demo">Canlı Demo</a><a href="#kod">Kod</a><a href="#sss">Soru–Cevap</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow">Sistem Mimarları • Görseller ve Görselleştirme</div>
+      <h1>Tarayıcıda <span class="gradient">3D Render</span></h1>
+      <p class="lead">Materyaller, kaplamalar, ışıklandırma, kamera kontrolleri ve responsive tasarımın 3 boyutlu web deneyimlerini nasıl şekillendirdiğini keşfedin.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#demo">3D sahneyi dene <span aria-hidden="true">↗</span></a>
+        <a class="btn" href="#konular">Konuları keşfet</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-label="Soyut 3D küre illüstrasyonu">
+      <div class="ring"></div><div class="ring two"></div><div class="orb"></div>
+      <div class="art-label">WEBGL • THREE.JS • REAL-TIME GRAPHICS</div>
+    </div>
+  </div>
+
+  <section id="konular">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="tag">TEMEL BAŞLIKLAR</span>
+        <h2>3D sahneyi oluşturan parçalar</h2>
+        <p>Tarayıcıdaki 3B görüntü; geometri, materyal, ışık ve kameranın birlikte çalışmasıyla oluşur.</p>
+      </div>
+      <div class="grid">
+        <article class="card"><div class="num">01 / MATERIALS</div><h3>Materyaller</h3><p>Yüzeyin rengi, parlaklığı, pürüzlülüğü ve ışıkla etkileşimini tanımlar. MeshStandardMaterial fiziksel tabanlı bir seçenektir.</p></article>
+        <article class="card"><div class="num">02 / TEXTURES</div><h3>Kaplamalar</h3><p>Renk, normal, roughness ve metalness haritaları yüzeye ayrıntı kazandırır. UV koordinatları kaplamanın modele yerleşimini belirler.</p></article>
+        <article class="card"><div class="num">03 / LIGHTS</div><h3>Işıklandırma</h3><p>Ambient, Directional, Point ve Spot ışıkları sahnenin görünürlüğünü, hacim algısını ve atmosferini etkiler.</p></article>
+        <article class="card"><div class="num">04 / CAMERAS</div><h3>Kameralar</h3><p>Perspective kamera derinlik hissi verir; Orthographic kamera perspektif küçülmesini ortadan kaldırır.</p></article>
+        <article class="card"><div class="num">05 / CONTROLS</div><h3>Kamera kontrolleri</h3><p>OrbitControls gibi araçlar kullanıcının sahneyi döndürmesine, yakınlaştırmasına ve kaydırmasına izin verir.</p></article>
+        <article class="card"><div class="num">06 / RESPONSIVE</div><h3>Responsive Design</h3><p>Canvas, kamera oranı ve piksel yoğunluğu ekran boyutuna göre güncellenerek farklı cihazlarda dengeli görüntü sağlar.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="tag">İNTERAKTİF ALAN</span>
+        <h2>Canlı 3D materyal laboratuvarı</h2>
+        <p>Modeli fareyle döndürün. Materyal rengini, pürüzlülüğü, metalik görünümü ve ışık türünü değiştirerek farkları gözlemleyin.</p>
+      </div>
+      <div class="demo-layout">
+        <div class="stage">
+          <canvas id="scene" aria-label="Etkileşimli 3D küre"></canvas>
+          <div class="stage-tip">Sürükle: döndür • Tekerlek: yakınlaştır</div>
+        </div>
+        <aside class="controls">
+          <div class="control-group">
+            <label for="materialColor">Materyal rengi</label>
+            <input id="materialColor" type="color" value="#43dce8" style="height:38px;background:transparent;border:0;" />
+          </div>
+          <div class="control-group">
+            <label for="roughness">Roughness(Pürüzlük) <output id="roughVal">0.35</output></label>
+            <input id="roughness" type="range" min="0" max="1" step=".01" value=".35" />
+            <div class="hint">0 = parlak • 1 = mat</div>
+          </div>
+          <div class="control-group">
+            <label for="metalness">Metalness(Metaliklik) <output id="metalVal">0.65</output></label>
+            <input id="metalness" type="range" min="0" max="1" step=".01" value=".65" />
+          </div>
+          <div class="control-group">
+            <label for="lightType">Işık türü</label>
+            <select id="lightType">
+              <option value="studio">Stüdyo ışığı</option>
+              <option value="sun">DirectionalLight(Işık Yönü)</option>
+              <option value="point">PointLight(Işık Noktası)</option>
+              <option value="spot">SpotLight(Spot Işığı)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="cameraType">Kamera</label>
+            <select id="cameraType">
+              <option value="perspective">Perspective(Perspektif)</option>
+              <option value="orthographic">Orthographic(Ortografik)</option>
+            </select>
+          </div>
+          <button class="btn primary" id="reset">Ayarları sıfırla</button>
+          <p class="hint">Not: Bu demo Three.js kullanır. İlk yüklemede internet bağlantısı gerekir.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="tag">RENDER PIPELINE</span>
+        <h2>Render süreci nasıl işler?</h2>
+        <p>Sahne bileşenleri hazırlanır ve renderer tarafından canvas üzerine çizilir.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><b>01</b><strong>Scene</strong><br><span>Sahne kurulur</span></div>
+        <div class="step"><b>02</b><strong>Geometry</strong><br><span>Şekil tanımlanır</span></div>
+        <div class="step"><b>03</b><strong>Material</strong><br><span>Yüzey atanır</span></div>
+        <div class="step"><b>04</b><strong>Lights</strong><br><span>Işık eklenir</span></div>
+        <div class="step"><b>05</b><strong>Camera</strong><br><span>Kadraj seçilir</span></div>
+        <div class="step"><b>06</b><strong>Renderer</strong><br><span>Görüntü çizilir</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kod">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="tag">THREE.JS KOD ÖRNEĞİ</span>
+        <h2>Temel bir 3D sahne</h2>
+        <p>Bu örnek; sahne, kamera, renderer, geometri, materyal ve ışığın en temel kullanımını gösterir.</p>
+      </div>
+      <div class="two-col">
+        <pre class="code"><code>import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(
+  60, width / height, 0.1, 100
+);
+camera.position.set(0, 1, 5);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+renderer.setSize(width, height);
+
+const geometry = new THREE.SphereGeometry(1, 48, 48);
+const material = new THREE.MeshStandardMaterial({
+  color: 0x43dce8,
+  roughness: 0.35,
+  metalness: 0.65
+});
+
+const sphere = new THREE.Mesh(geometry, material);
+scene.add(sphere);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const light = new THREE.DirectionalLight(0xffffff, 2);
+light.position.set(3, 4, 5);
+scene.add(light);
+
+renderer.render(scene, camera);</code></pre>
+        <div>
+          <article class="card" style="margin-bottom:14px"><h3>Scene</h3><p>3D nesnelerin, ışıkların ve kameraların yer aldığı ana sahne.</p></article>
+          <article class="card" style="margin-bottom:14px"><h3>MeshStandardMaterial</h3><p>Roughness ve metalness gibi fiziksel tabanlı yüzey parametrelerini destekler.</p></article>
+          <article class="card"><h3>WebGLRenderer</h3><p>Sahneyi GPU destekli çizim yoluyla HTML canvas üzerinde görüntüler.</p></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="tag">RESPONSIVE DESIGN</span>
+        <h2>Her ekranda doğru görüntü</h2>
+        <p>Tarayıcı penceresi veya kapsayıcı boyutu değiştiğinde renderer ve kamera yeniden ayarlanmalıdır.</p>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Responsive kontrol listesi</h3>
+          <p>✓ Canvas genişliği ve yüksekliği kapsayıcıdan alınır.<br>✓ Kamera aspect oranı güncellenir.<br>✓ updateProjectionMatrix() çağrılır.<br>✓ Pixel ratio makul bir üst sınırla kontrol edilir.<br>✓ Mobil cihazlarda performans test edilir.</p>
+        </div>
+        <pre class="code"><code>function resize() {
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+  );
+}
+
+window.addEventListener('resize', resize);
+resize();</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="sss">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="tag">PEKİŞTİRME</span>
+        <h2>Sık sorulan sorular</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Material ile Texture arasındaki fark nedir?</summary><p>Material yüzeyin ışıkla nasıl etkileşeceğini tanımlar. Texture ise yüzeye renk veya ayrıntı gibi görsel veriler taşır.</p></details>
+        <details><summary>Perspective ve Orthographic kamera arasındaki fark nedir?</summary><p>Perspective kamerada uzaktaki nesneler daha küçük görünür. Orthographic kamerada perspektif küçülmesi bulunmaz.</p></details>
+        <details><summary>DirectionalLight ne zaman kullanılır?</summary><p>Güneş ışığı benzeri, paralel ışınlar oluşturan yönlü aydınlatma gerektiğinde kullanılır.</p></details>
+        <details><summary>Responsive 3D tasarımda neden pixel ratio sınırlandırılır?</summary><p>Yüksek piksel yoğunluğu daha net görüntü sağlayabilir ancak çizilecek piksel sayısını ve GPU yükünü artırır. Üst sınır koymak performans ile netliği dengelemeye yardımcı olur.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap card" style="text-align:center;padding:34px">
+      <span class="tag">ÖZET</span>
+      <h2>İyi bir 3D web deneyimi, görsellik ve performansın dengesidir.</h2>
+      <p class="muted">Materials • Textures • Lights • Cameras • Responsive Design</p>
+      <a class="btn primary" href="#top">Başa dön ↑</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <span>© SİSTEM MİMARLARI • Eğitim amaçlı hazırlanmıştır.</span>
+    <span>Kaynaklar: Three.js Docs · MDN Web Docs · WebGL Fundamentals</span>
+  </div>
+</footer>
+
+<script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+  const canvas = document.querySelector('#scene');
+  const host = canvas.parentElement;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#080d1a');
+
+  let camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0.5, 4.3);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const geometry = new THREE.SphereGeometry(1, 64, 48);
+  const material = new THREE.MeshStandardMaterial({
+    color: '#43dce8', roughness: 0.35, metalness: 0.65
+  });
+  const sphere = new THREE.Mesh(geometry, material);
+  scene.add(sphere);
+
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(5, 64),
+    new THREE.MeshBasicMaterial({ color: '#101a32' })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.45;
+  scene.add(floor);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+  scene.add(ambient);
+  let keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+  keyLight.position.set(3, 4, 4);
+  scene.add(keyLight);
+  let extraLight = null;
+
+  // Basit fare/touch orbit kontrolü; ek kütüphane gerektirmez.
+  let dragging = false, lastX = 0, lastY = 0;
+  let rotX = 0, rotY = 0, zoom = 4.3;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup', () => dragging = false);
+  canvas.addEventListener('pointercancel', () => dragging = false);
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.008;
+    rotX += (e.clientY - lastY) * 0.008;
+    rotX = Math.max(-1.35, Math.min(1.35, rotX));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.max(2.2, Math.min(7, zoom + e.deltaY * 0.004));
+    camera.position.z = zoom;
+  }, { passive: false });
+
+  const colorInput = document.querySelector('#materialColor');
+  const roughInput = document.querySelector('#roughness');
+  const metalInput = document.querySelector('#metalness');
+  const roughVal = document.querySelector('#roughVal');
+  const metalVal = document.querySelector('#metalVal');
+  const lightSelect = document.querySelector('#lightType');
+  const cameraSelect = document.querySelector('#cameraType');
+
+  colorInput.addEventListener('input', () => material.color.set(colorInput.value));
+  roughInput.addEventListener('input', () => {
+    material.roughness = Number(roughInput.value);
+    roughVal.value = Number(roughInput.value).toFixed(2);
+  });
+  metalInput.addEventListener('input', () => {
+    material.metalness = Number(metalInput.value);
+    metalVal.value = Number(metalInput.value).toFixed(2);
+  });
+
+  function setLighting(type) {
+    if (extraLight) { scene.remove(extraLight); extraLight = null; }
+    scene.remove(keyLight);
+    if (type === 'studio') {
+      keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+      keyLight.position.set(3, 4, 4);
+      ambient.intensity = 0.55;
+      scene.add(keyLight);
+    } else if (type === 'sun') {
+      keyLight = new THREE.DirectionalLight(0xfff0d0, 3.0);
+      keyLight.position.set(-3, 5, 2);
+      ambient.intensity = 0.25;
+      scene.add(keyLight);
+    } else if (type === 'point') {
+      ambient.intensity = 0.25;
+      extraLight = new THREE.PointLight(0x62dfff, 85, 18);
+      extraLight.position.set(2, 1.8, 2);
+      scene.add(extraLight);
+    } else if (type === 'spot') {
+      ambient.intensity = 0.25;
+      extraLight = new THREE.SpotLight(0xff80c8, 90, 20, Math.PI / 5, 0.35);
+      extraLight.position.set(-2, 4, 3);
+      scene.add(extraLight);
+    }
+  }
+  lightSelect.addEventListener('change', () => setLighting(lightSelect.value));
+
+  function setCamera(type) {
+    const aspect = host.clientWidth / host.clientHeight;
+    if (type === 'orthographic') {
+      const frustum = 2.5;
+      camera = new THREE.OrthographicCamera(
+        -frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 100
+      );
+      camera.position.set(0, 0.5, zoom);
+    } else {
+      camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
+      camera.position.set(0, 0.5, zoom);
+    }
+    camera.lookAt(0, 0, 0);
+  }
+  cameraSelect.addEventListener('change', () => setCamera(cameraSelect.value));
+
+  function resize() {
+    const w = Math.max(1, host.clientWidth);
+    const h = Math.max(1, host.clientHeight);
+    renderer.setSize(w, h, false);
+    if (camera.isPerspectiveCamera) {
+      camera.aspect = w / h;
+    } else {
+      const frustum = 2.5, aspect = w / h;
+      camera.left = -frustum * aspect; camera.right = frustum * aspect;
+      camera.top = frustum; camera.bottom = -frustum;
+    }
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(host);
+  resize();
+
+  document.querySelector('#reset').addEventListener('click', () => {
+    colorInput.value = '#43dce8'; material.color.set(colorInput.value);
+    roughInput.value = '.35'; material.roughness = .35; roughVal.value = '0.35';
+    metalInput.value = '.65'; material.metalness = .65; metalVal.value = '0.65';
+    lightSelect.value = 'studio'; setLighting('studio');
+    cameraSelect.value = 'perspective'; setCamera('perspective');
+    rotX = 0; rotY = 0; zoom = 4.3; camera.position.z = zoom;
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    sphere.rotation.x = rotX;
+    sphere.rotation.y = rotY;
+    renderer.render(scene, camera);
+  }
+  animate();
+</script>
+</body>
+</html>
