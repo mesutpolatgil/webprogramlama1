@@ -98,9 +98,46 @@ Yukarıdaki sorun giderme sürecini uyguladınız ve modeliniz hâlâ çalışm�
 
 # Arka Planlar ve Gökyüzü Kutuları (Backgrounds and Skyboxes)
 
-bu da bize şunu verir:
+Buradaki makalelerin çoğu arka plan için düz bir renk kullanır.
 
-Bu bize bir arka plan görseli sağlar ancak görsel ekrana sığacak şekilde esnetilmiştir.
+Statik bir arka plan eklemek, biraz CSS ayarlamak kadar basit olabilir. `THREE.js`'i duyarlı (responsive) hâle getirme makalesinden bir örnek alarak yalnızca 2 şeyi değiştirmemiz gerekir.
+
+`canvas` elemanımızın arka planını bir görsele ayarlamak için biraz CSS eklememiz gerekir:
+
+```html
+<style>
+body {
+    margin: 0;
+}
+#c {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: url(resources/images/daikanyama.jpg) no-repeat center center;
+    background-size: cover;
+}
+</style>
+```
+
+ve hiçbir şey çizmediğimiz yerlerin şeffaf olması için `WebGLRenderer`'a alfa (alpha) kullanmasını söylememiz gerekir:
+
+```javascript
+function main() {
+  const canvas = document.querySelector('#c');
+  const renderer = new THREE.WebGLRenderer({antialias: true, canvas});
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    canvas,
+    alpha: true,
+  });
+```
+
+Ve bir arka plan elde etmiş oluruz.
+
+Eğer arka planın son işleme (post processing) efektlerinden etkilenmesini istiyorsak, arka planı `THREE.js` kullanarak çizmemiz gerekir.
+
+`THREE.js` bunu oldukça basitleştirir. Sahnenin arka planını (`background`) doğrudan bir dokuya (texture) ayarlayabiliriz.
+
 
 ## Arka Plan Görselinin En-Boy Oranını Koruma
 
