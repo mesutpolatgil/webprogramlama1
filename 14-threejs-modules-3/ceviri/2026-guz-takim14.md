@@ -1,10 +1,13 @@
 > **Uyarı:** Bu içerik, SCÜ Şarkışla UBYO Web Programlama I dersi kapsamında tamamen eğitim amaçlı çevrilmiş ve derlenmiştir. Orijinal dokümantasyon kaynakları (MDN Web Docs, Vue.js, Three.js vb.) kendi orijinal lisanslarına (CC-BY-SA, MIT) tabidir. Bu çalışmanın hiçbir ticari amacı yoktur.
 
-
-
-
 ## İçindekiler
 
+- [3D Modelleri Yükleme](#3d-modelleri-yükleme)
+  - [Başlamadan önce](#başlamadan-önce)
+  - [Önerilen iş akışı](#önerilen-iş-akışı)
+  - [Yükleme](#yükleme)
+  - [Sorun Giderme](#sorun-giderme)
+  - [Yardım İsteme](#yardım-isteme)
 - [Arka Planlar ve Gökyüzü Kutuları (Backgrounds and Skyboxes)](#arka-planlar-ve-gökyüzü-kutuları-backgrounds-and-skyboxes)
   - [Arka Plan Görselinin En-Boy Oranını Koruma](#arka-plan-görselinin-en-boy-oranını-koruma)
   - [Gökyüzü Kutusu (Skybox) ve Küp Haritası (Cubemap)](#gökyüzü-kutusu-skybox-ve-küp-haritası-cubemap)
@@ -19,6 +22,77 @@
   - [Raycasting Yönteminin Sınırlamaları](#raycasting-yönteminin-sınırlamaları)
   - [GPU Tabanlı Nesne Seçme (GPU Picking)](#gpu-tabanlı-nesne-seçme-gpu-picking)
 - [Özet](#özet)
+
+---
+
+# 3D Modelleri Yükleme
+
+3D modeller; her biri farklı amaçlara, çeşitli özelliklere ve değişen karmaşıklık seviyelerine sahip yüzlerce dosya formatında bulunur. `three.js` birçok yükleyici (loader) sağlasa da doğru formatı ve iş akışını seçmek, ileride zamandan tasarruf etmenizi ve hayal kırıklığı yaşamanızı önler. Bazı formatlarla çalışmak zordur, gerçek zamanlı deneyimler için verimsizdir veya şu an için tam olarak desteklenmemektedir.
+
+Bu rehber, çoğu kullanıcı için önerilen bir iş akışını ve işler beklendiği gibi gitmediğinde deneyebileceğiniz önerileri sunar.
+
+## Başlamadan önce
+
+Yerel bir sunucu (local server) çalıştırma konusunda yeniyseniz, öncelikle **Kurulum (Installation)** bölümüyle başlayın. 3D modelleri görüntülerken karşılaşılan birçok yaygın hata, dosyaların doğru şekilde barındırılmasıyla (hosting) önlenebilir.
+
+## Önerilen iş akışı
+
+Mümkün olan her durumda **glTF** (GL Transmission Format) kullanmanızı öneririz. Formatın hem `.GLB` hem de `.GLTF` sürümleri iyi bir şekilde desteklenmektedir. glTF, çalışma zamanında (runtime) varlık iletimine odaklandığı için aktarımı kompakt ve yüklenmesi hızlıdır. Desteklediği özellikler arasında mesh'ler (ağlar), materyaller, dokular (textures), dış görünümler (skins), iskeletler, şekil hedefleri (morph targets), animasyonlar, ışıklar ve kameralar bulunur.
+
+Kamuya açık glTF dosyaları Sketchfab gibi sitelerde bulunabilir veya çeşitli araçlar glTF dışa aktarma (export) desteği sunar:
+
+- Blender Foundation tarafından geliştirilen **Blender**
+- Allegorithmic tarafından geliştirilen **Substance Painter**
+- Foundry tarafından geliştirilen **Modo**
+- Marmoset tarafından geliştirilen **Toolbag**
+- SideFX tarafından geliştirilen **Houdini**
+- MAXON tarafından geliştirilen **Cinema 4D**
+- Khronos Group tarafından geliştirilen **COLLADA2GLTF**
+- Facebook tarafından geliştirilen **FBX2GLTF**
+- Analytical Graphics Inc tarafından geliştirilen **OBJ2GLTF**
+- …ve daha fazlası
+
+Tercih ettiğiniz araçlar glTF'i desteklemiyorsa, geliştiricilerden glTF dışa aktarma desteği talep etmeyi veya glTF yol haritası (roadmap) başlığına yazmayı düşünebilirsiniz.
+
+glTF bir seçenek olmadığında, **FBX**, **OBJ** veya **COLLADA** gibi popüler formatlar da mevcuttur ve düzenli olarak bakımı yapılmaktadır.
+
+## Yükleme
+
+`three.js` ile varsayılan olarak yalnızca birkaç yükleyici (ör. `ObjectLoader`) dahil edilmiştir — diğerleri uygulamanıza ayrı ayrı eklenmelidir.
+
+```javascript
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+```
+
+Bir yükleyiciyi içe aktardıktan (`import`) sonra, sahnenize bir model eklemeye hazırsınız. Söz dizimi (syntax) farklı yükleyiciler arasında değişiklik gösterir — başka bir format kullanırken o yükleyicinin örneklerini ve dokümantasyonunu kontrol edin. glTF için global script'lerle kullanım şu şekildedir:
+
+```javascript
+const loader = new GLTFLoader();
+
+loader.load( 'path/to/model.glb', function ( gltf ) {
+
+  scene.add( gltf.scene );
+
+}, undefined, function ( error ) {
+
+  console.error( error );
+
+} );
+```
+
+## Sorun Giderme
+
+Saatlerinizi harcayarak sanatsal bir şaheser modellediniz, web sayfasına yüklediniz ve — o da ne! 😭 Model bozulmuş, renkleri yanlış veya hiç görünmüyor. Şu sorun giderme adımlarıyla başlayın:
+
+1. Hatalar için JavaScript konsolunu kontrol edin ve sonucu günlüğe kaydetmek (log) için `.load()` çağrısını yaparken bir `onError` geri çağırma fonksiyonu (callback) kullandığınızdan emin olun.
+2. Modeli başka bir uygulamada görüntüleyin. glTF için `three.js` ve `babylon.js` tabanlı sürükle-bırak görüntüleyiciler mevcuttur. Model bir veya daha fazla uygulamada doğru görünüyorsa, `three.js` için bir hata bildirimi (bug report) oluşturun. Model hiçbir uygulamada görüntülenemiyorsa, modeli oluşturmak için kullandığınız uygulamaya hata bildirimi yapmanızı şiddetle öneririz.
+3. Modeli `1000` kat büyütmeyi veya küçültmeyi deneyin. Birçok model farklı ölçeklerde oluşturulur ve kamera modelin içinde kalırsa büyük modeller görünmeyebilir.
+4. Bir ışık kaynağı eklemeyi ve konumlandırmayı deneyin. Model karanlıkta kalmış olabilir.
+5. Ağ (Network) sekmesinde `"C:\\Path\To\Model\texture.jpg"` gibi başarısız doku (texture) istekleri olup olmadığına bakın. Bunun yerine `images/texture.jpg` gibi modelinize göre göreceli (relative) yollar kullanın — bu işlem model dosyasını bir metin düzenleyicide düzenlemenizi gerektirebilir.
+
+## Yardım İsteme
+
+Yukarıdaki sorun giderme sürecini uyguladınız ve modeliniz hâlâ çalışmıyorsa, doğru şekilde yardım istemek çözüme daha hızlı ulaşmanızı sağlar. `three.js` forumunda bir soru paylaşın ve mümkünse modelinizi (veya aynı soruna sahip daha basit bir modeli) elinizdeki tüm formatlarda ekleyin. Başkasının sorunu hızlıca yeniden üretebilmesi için yeterli bilgiyi — ideal olarak canlı bir demoyu — mutlaka paylaşın.
 
 ---
 
@@ -827,8 +901,9 @@ Umarım bu makale, nesne seçme (picking) işleminin nasıl uygulanacağı konus
 
 # Özet
 
-Bu dokümantasyonda Three.js ile görsel atmosfer oluşturma, görüntü işleme ve kullanıcı etkileşimi konularının temel teknikleri ele alınmıştır:
+Bu dokümantasyonda Three.js ile 3B varlık yükleme, görsel atmosfer oluşturma, görüntü işleme ve kullanıcı etkileşimi konularının temel teknikleri ele alınmıştır:
 
+- **3D Modelleri Yükleme:** Kompakt yapısı ve hızlı yükleme avantajı nedeniyle önerilen **glTF (`.GLB` / `.GLTF`)** iş akışı, `GLTFLoader` ile sahneye model ekleme adımları ve ölçek, ışıklandırma, doku yolu gibi yaygın sorunların giderilme yöntemleri açıklanmıştır.
 - **Arka Planlar ve Gökyüzü Kutuları:** Statik arka plan görsellerinin en-boy oranını korumak için doku `repeat` ve `offset` ayarlarının kullanımı, 3B sahne derinliği için 6 yüzlü **Küp Haritaları (`CubeTextureLoader`)** ve 360 derece panoramik **Eşdikdörtgensel Haritalar (`EquirectangularReflectionMapping`)** ile çevre dokusu oluşturma yöntemleri incelenmiştir.
 - **Son İşleme (Post Processing):** Ana sahne render edildikten sonra `EffectComposer` ve ardışık `Pass` (`RenderPass`, `BloomPass`, `FilmPass`, `OutputPass`) zinciriyle ekran efektleri uygulama, `lil-gui` ile `uniform` değerlerini çalışma zamanında kontrol etme ve `ShaderPass` aracılığıyla özel **GLSL** gölgelendiricileri yazma adımları gösterilmiştir.
 - **Nesne Seçme (Picking):** Kullanıcının fare veya dokunmatik etkileşimle hangi 3B nesneyi seçtiğini belirlemek için iki yaklaşım karşılaştırılmıştır:
